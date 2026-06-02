@@ -1,0 +1,21 @@
+<VirtualHost *:${APP_PORT}>
+    ServerName ${SERVER_NAME}
+    DocumentRoot /var/www/html
+    <Directory /var/www/html>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    # Block .claude directory (Claude Code workspace) — not accessible via HTTP
+    <DirectoryMatch "/var/www/html/\.claude">
+        Require all denied
+        Options -Indexes
+    </DirectoryMatch>
+
+   <FilesMatch \.php$>
+           # 2.4.10+ can proxy to unix socket
+           SetHandler "proxy:unix:/var/run/php/php${PHP_VERSION}-fpm.sock|fcgi://localhost"
+   </FilesMatch>
+
+</VirtualHost>

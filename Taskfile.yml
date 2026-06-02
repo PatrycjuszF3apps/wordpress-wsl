@@ -1,0 +1,134 @@
+# https://taskfile.dev
+version: '3'
+
+vars:
+  EXEC_APP: docker compose exec app
+  EXEC_APP_DEV: docker compose exec -u developer app
+  EXEC_APP_WWWDATA: docker compose exec -u www-data app
+  EXEC_DB: docker compose exec app-db
+  DB_HOST: app-db
+
+tasks:
+  # Runtime
+  #
+  # When to use which command:
+  #
+  # Change in docker-compose.yaml / docker-compose.override.yml
+  #   (ports, env, volumes, service dependencies)
+  #   → runtime:restart / runtime:restart:app / runtime:restart:db
+  #
+  # Change in ./docker/**
+  #   (Dockerfile, entrypoint scripts, Apache/PHP/MySQL/supervisord config)
+  #   → runtime:build  (rebuilds the image, then recreates containers)
+
+  runtime:setup:
+    desc: Full setup from scratch (fresh clone or after wipe) — build images and install WordPress
+    cmds:
+      - task: runtime:build
+      - task: wp:create
+
+  runtime:build:
+    desc: Rebuild all images and recreate containers
+    cmds:
+      - docker compose build --no-cache
+      - docker compose up -d
+
+  runtime:up:
+    desc: Start all services
+    cmd: docker compose up -d
+
+  runtime:up:app:
+    desc: Start app service
+    cmd: docker compose up -d app
+
+  runtime:up:db:
+    desc: Start app-db service
+    cmd: docker compose up -d app-db
+
+  runtime:down:
+    desc: Stop and remove all containers
+    cmd: docker compose down
+
+  runtime:down:app:
+    desc: Stop app service
+    cmd: docker compose stop app
+
+  runtime:down:db:
+    desc: Stop app-db service
+    cmd: docker compose stop app-db
+
+  runtime:restart:
+    desc: Recreate and restart all services (picks up config changes)
+    cmd: docker compose up -d --force-recreate
+
+  runtime:restart:app:
+    desc: Recreate and restart app service (picks up config changes)
+    cmd: docker compose up -d --force-recreate app
+
+  runtime:restart:db:
+    desc: Recreate and restart app-db service (picks up config changes)
+    cmd: docker compose up -d --force-recreate app-db
+
+  runtime:wipe:
+    desc: "Remove all containers and volumes (DESTRUCTIVE)"
+    prompt: "This will destroy all containers and volumes. Continue?"
+    cmd: docker compose down -v
+
+  #  Shell
+
+  shell:app:
+    desc: Open shell in app container
+    interactive: true
+    cmd: "{{.EXEC_APP}} bash"
+
+  shell:db:
+    desc: Open shell in db container
+    interactive: true
+    cmd: "{{.EXEC_DB}} bash"
+
+  # WP-CLI
+
+  wp:create:
+    desc: Fresh WordPress setup — download core, create wp-config.php, run installer
+    cmds:
+      - task: wp:core:download
+      - task: wp:core:config
+      - task: wp:core:install
+
+  wp:info:
+    desc: Show WP-CLI info (version, PHP, paths)
+    cmd: "{{.EXEC_APP_DEV}} wp --info"
+
+  wp:core:download:
+    desc: Download WordPress core to /var/www/html
+    cmd: "{{.EXEC_APP_WWWDATA}} wp core download --path=/var/www/html"
+
+  wp:core:config:
+    desc: Create wp-config.php in /var/www/html using Docker DB credentials
+    vars:
+      DB_NAME:
+        sh: docker compose exec -T app-db printenv APP_DB_NAME
+      DB_USER:
+        sh: docker compose exec -T app-db printenv APP_DB_USER
+      DB_PASS:
+        sh: docker compose exec -T app-db printenv APP_DB_PASSWORD
+    cmd: >-
+      {{.EXEC_APP_WWWDATA}} wp core config
+      --dbname="{{.DB_NAME}}"
+      --dbuser="{{.DB_USER}}"
+      --dbpass="{{.DB_PASS}}"
+      --dbhost={{.DB_HOST}}
+      --path=/var/www/html
+
+  wp:core:install:
+    desc: Install WordPress using WP_ENV_* and computed WP_URL from container env
+    cmd: >-
+      {{.EXEC_APP_WWWDATA}} sh -c
+      '. /run/wp-config.env &&
+      wp core install
+      --url="$WP_URL"
+      --title="$WP_ENV_BLOG_TITLE"
+      --admin_user="$WP_ENV_ADMIN_USER"
+      --admin_password="$WP_ENV_ADMIN_PASSWORD"
+      --admin_email="$WP_ENV_ADMIN_EMAIL"
+      --path=/var/www/html'

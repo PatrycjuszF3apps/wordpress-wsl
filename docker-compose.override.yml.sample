@@ -1,0 +1,30 @@
+services:
+  app:
+    # Port-based access: set both ports and APP_PORT to the same value.
+    #   ports: "8282:8282"  +  APP_PORT: 8282  →  http://localhost:8282
+    # Hostname-based access: use 80:80 + APP_PORT: 80 and set SERVER_NAME.
+    ports:
+      - "80:80"
+    build:
+      args:
+        # Set to your WSL2 user: run `id -u` and `id -g` to get the values.
+        UID: "1000"
+        GID: "1000"
+        PHP_VERSION: "8.3"
+    environment:
+      APP_PORT: 80
+      # Hostname-based access (requires /etc/hosts entry): set SERVER_NAME.
+      # Port-based access (no hosts entry needed): leave SERVER_NAME empty.
+      SERVER_NAME: wp-wsl-boilerplate.local
+      WP_ENV_BLOG_TITLE: My WordPress Site
+      WP_ENV_ADMIN_USER: admin
+      WP_ENV_ADMIN_PASSWORD: admin
+      WP_ENV_ADMIN_EMAIL: admin@wp-wsl-boilerplate.local
+
+  app-db:
+    ports:
+      - "3306:3306"
+    environment:
+      APP_DB_NAME: app
+      APP_DB_USER: app
+      APP_DB_PASSWORD: app
