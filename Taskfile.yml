@@ -89,11 +89,22 @@ tasks:
   # WP-CLI
 
   wp:create:
-    desc: Fresh WordPress setup — download core, create wp-config.php, run installer
+    desc: Fresh WordPress setup — download core, create wp-config.php, run installer, configure
     cmds:
       - task: wp:core:download
       - task: wp:core:config
       - task: wp:core:install
+      - task: wp:configure
+
+  # Post-install hook for WP_ENV_*-driven setup that `wp core install` itself
+  # can't do (e.g. installing/activating the WP_ENV_LANG language pack).
+  # Runs docker/app/scripts/wp-cli/configure.sh inside the container — extend
+  # that script (and the args passed below) as more WP_ENV_* options are added.
+  wp:configure:
+    desc: Additional post-install configuration executed in the app container (language setup, etc.)
+    cmd: >-
+      {{.EXEC_APP_WWWDATA}} sh -c
+      '/usr/local/bin/wp-cli-scripts/configure.sh "$WP_ENV_LANG"'
 
   wp:info:
     desc: Show WP-CLI info (version, PHP, paths)

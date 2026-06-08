@@ -20,6 +20,8 @@ services:
       WP_ENV_ADMIN_USER: admin
       WP_ENV_ADMIN_PASSWORD: admin
       WP_ENV_ADMIN_EMAIL: admin@wp-wsl-boilerplate.local
+      # WP-CLI locale code for the WordPress install (e.g. en_US, pl_PL).
+      WP_ENV_LANG: en_US
 
   app-db:
     ports:

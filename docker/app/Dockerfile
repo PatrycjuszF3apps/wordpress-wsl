@@ -57,6 +57,10 @@ RUN curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-
     mkdir -p /var/www/.wp-cli/cache && \
     chown -R www-data:www-data /var/www/.wp-cli
 
+# ----------- WP-CLI helper scripts (post-install configuration, etc.) --------------------
+COPY scripts/wp-cli /usr/local/bin/wp-cli-scripts
+RUN chmod +x /usr/local/bin/wp-cli-scripts/*.sh
+
 # ----------- Apache config --------------------
 # Enable modules required for PHP-FPM proxy
 RUN a2enmod rewrite proxy_fcgi setenvif
