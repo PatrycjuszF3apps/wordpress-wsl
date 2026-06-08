@@ -55,8 +55,8 @@ Run any task with `task <name>`. List all tasks with `task --list`.
 | Task | Description |
 |---|---|
 | `wp:create` | Full WordPress setup on an empty database — runs `wp:core:download`, `wp:core:config`, `wp:core:install`, `wp:configure` in sequence. |
+| `wp:configure` | Post-install configuration that `wp core install` can't do itself — runs `docker/app/scripts/wp-cli/configure.sh` in the container, passing `WP_ENV_LANG` to install and activate the requested language pack (skipped for the default `en_US`). |
 | `wp:core:download` | Download WordPress core files to `/var/www/html`. |
 | `wp:core:config` | Generate `wp-config.php` using database credentials read from the `app-db` container. |
 | `wp:core:install` | Run the WordPress installer using `WP_ENV_*` and `SERVER_NAME` environment variables defined in `docker-compose.override.yml`. |
-| `wp:configure` | Post-install configuration that `wp core install` can't do itself — runs `docker/app/scripts/wp-cli/configure.sh` in the container, passing `WP_ENV_LANG` to install and activate the requested language pack (skipped for the default `en_US`). |
 | `wp:info` | Print WP-CLI version, PHP version, and paths. |
